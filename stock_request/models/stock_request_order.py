@@ -8,7 +8,7 @@ from odoo.exceptions import UserError, ValidationError
 class StockRequestOrder(models.Model):
     _name = "stock.request.order"
     _description = "Stock Request Order"
-    _inherit = ["mail.thread", "mail.activity.mixin"]  # noqa: RUF012
+    _inherit = ["mail.thread", "mail.activity.mixin"]
     _order = "id desc"
 
     @api.model

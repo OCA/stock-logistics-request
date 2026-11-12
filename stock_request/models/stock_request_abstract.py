@@ -8,7 +8,7 @@ from odoo.exceptions import ValidationError
 class StockRequest(models.AbstractModel):
     _name = "stock.request.abstract"
     _description = "Stock Request Template"
-    _inherit = ["mail.thread", "mail.activity.mixin"]  # noqa: RUF012
+    _inherit = ["mail.thread", "mail.activity.mixin"]
 
     @api.model
     def default_get(self, fields):
