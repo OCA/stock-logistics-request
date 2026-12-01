@@ -24,11 +24,9 @@ def recompute_kit_requests(env):
     quantities of the components. Compute them again in kits, and let the
     requests that were closed too early follow them."""
     env = api.Environment(env.cr, SUPERUSER_ID, dict())
+    # From the moves, as the kit may have been archived or changed since.
     requests = env["stock.request"].search(
-        [
-            ("allocation_ids", "!=", False),
-            ("product_id.product_tmpl_id.bom_ids.type", "=", "phantom"),
-        ]
+        [("allocation_ids.stock_move_id.bom_line_id", "!=", False)]
     )
     if not requests:
         return

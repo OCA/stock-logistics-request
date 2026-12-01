@@ -176,3 +176,19 @@ class TestStockRequestKit(TransactionCase):
 
         self._assert_qtys(early, "open", 1, 2, 0)
         self._assert_qtys(complete, "done", 2, 0, 0)
+
+    def test_hook_recomputes_archived_kit_requests(self):
+        request = self._request(self.pack, 3)
+        self._validate(request.picking_ids, {self.can: 12})
+        self.pack.bom_ids.active = False
+        self.env.flush_all()
+        self.env.cr.execute(
+            "UPDATE stock_request SET qty_done = 12, qty_in_progress = 0, "
+            "state = 'done' WHERE id = %s",
+            [request.id],
+        )
+        self.env.invalidate_all()
+
+        recompute_kit_requests(self.env)
+
+        self._assert_qtys(request, "open", 1, 2, 0)
