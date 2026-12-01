@@ -4,6 +4,7 @@
 import logging
 
 from odoo import SUPERUSER_ID, Command, api
+from odoo.tools import float_compare
 
 logger = logging.getLogger(__name__)
 
@@ -15,6 +16,50 @@ def post_init_hook(env):
     """
     logger.info("Linking existing MOs coming from a Stock Request")
     link_existing_mos_to_stock_request(env)
+    recompute_kit_requests(env)
+
+
+def recompute_kit_requests(env, reopen=True):
+    """The stored quantities of the requests of kits were computed with the
+    quantities of the components. Compute them again in kits, close the
+    complete ones and, with ``reopen``, reopen the ones that the components
+    closed too early."""
+    env = api.Environment(env.cr, SUPERUSER_ID, {})
+    requests = (
+        env["stock.request"]
+        .search([("allocation_ids.stock_move_id.bom_line_id", "!=", False)])
+        .filtered(
+            lambda r: any(
+                move.bom_line_id and move.product_id != r.product_id
+                for move in r.allocation_ids.stock_move_id
+            )
+        )
+    )
+    if not requests:
+        return requests
+    logger.info(f"Recomputing the quantities of {len(requests)} requests of kits")
+    precision = env["decimal.precision"].precision_get("Product Unit")
+    # Only reopen the requests that the components completed, not the ones
+    # closed by hand
+    closed_by_components = requests.filtered(
+        lambda r: (
+            r.state == "done"
+            and float_compare(r.qty_done, r.product_uom_qty, precision_digits=precision)
+            >= 0
+        )
+    )
+    fnames = ["qty_done", "qty_in_progress", "qty_cancelled"]
+    for fname in fnames:
+        env.add_to_compute(requests._fields[fname], requests)
+    requests.flush_recordset(fnames)
+    if reopen:
+        closed_by_components.filtered(
+            lambda r: (
+                float_compare(r.qty_in_progress, 0, precision_digits=precision) > 0
+            )
+        ).write({"state": "open"})
+    requests.filtered(lambda r: r.state == "open").check_done()
+    return requests
 
 
 def link_existing_mos_to_stock_request(env):
