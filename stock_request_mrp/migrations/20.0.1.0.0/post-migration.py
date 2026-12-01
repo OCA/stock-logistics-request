@@ -5,6 +5,8 @@ from collections import Counter
 from odoo import SUPERUSER_ID, Command, api
 from odoo.tools import float_compare
 
+from odoo.addons.stock_request_mrp.hooks import recompute_kit_requests
+
 QTY_FIELDS = ["qty_done", "qty_in_progress", "qty_cancelled"]
 
 
@@ -119,8 +121,14 @@ def migrate(cr, version):
     request. Remove the byproduct allocations, spread the quantity of each
     request over its open productions, reopen the requests that the
     byproducts closed too early and link the requests merged into an
-    existing production."""
+    existing production. The requests of kits were counted in components, also
+    by the script of stock_request, which runs before this module is loaded:
+    count them in kits and close the complete ones. Do not reopen them: the
+    stored count no longer tells the requests closed too early from the ones
+    closed by hand, and the install of this module in 19.0 already reopened
+    them."""
     env = api.Environment(cr, SUPERUSER_ID, {})
+    recompute_kit_requests(env, reopen=False)
     production_allocations = env["stock.request.allocation"].search(
         [("stock_move_id.production_id", "!=", False)]
     )
