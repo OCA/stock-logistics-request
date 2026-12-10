@@ -5,7 +5,7 @@
 from collections import Counter
 from datetime import datetime
 
-from odoo import exceptions, fields
+from odoo import Command, exceptions, fields
 from odoo.tests import common, new_test_user
 
 from odoo.addons.base.tests.common import BaseCommon
