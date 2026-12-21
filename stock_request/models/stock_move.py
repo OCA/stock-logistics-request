@@ -134,6 +134,8 @@ class StockMove(models.Model):
     def _action_done(self, cancel_backorder=False):
         """Apply sudo to prevent requests ACL errors if the user does not have
         permissions (example: productions)."""
+        # super() may unlink moves of self (mrp explodes kits): read the requests first
+        requests = self.allocation_ids.stock_request_id
         res = super()._action_done(cancel_backorder=cancel_backorder)
-        self.mapped("allocation_ids.stock_request_id").sudo().check_done()
+        (requests | res.allocation_ids.stock_request_id).exists().sudo().check_done()
         return res
