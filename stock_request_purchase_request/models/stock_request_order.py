@@ -44,7 +44,7 @@ class StockRequestOrder(models.Model):
             action["views"] = [
                 (
                     self.env.ref("purchase_request.view_purchase_request_tree").id,
-                    "tree",
+                    "list",
                 ),
                 (
                     self.env.ref("purchase_request.view_purchase_request_form").id,

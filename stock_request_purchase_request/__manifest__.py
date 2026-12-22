@@ -3,13 +3,12 @@
 
 {
     "name": "Stock Request Purchase Request",
-    "summary": """
-        Stock Request Purchase Request""",
-    "version": "16.0.1.0.0",
+    "summary": "Link stock requests with the purchase requests they create",
+    "version": "18.0.1.0.0",
     "license": "AGPL-3",
     "author": "Escodoo, Odoo Community Association (OCA)",
     "maintainers": ["marcelsavegnago"],
-    "website": "https://github.com/OCA/stock-logistics-warehouse",
+    "website": "https://github.com/OCA/stock-logistics-request",
     "depends": [
         "stock_request",
         "purchase_request",

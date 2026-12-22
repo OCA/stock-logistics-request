@@ -2,7 +2,6 @@
 <!-- Copyright 2023 - TODAY, Marcel Savegnago <marcel.savegnago@escodoo.com.br>
      License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
 <odoo>
-
     <record model="ir.ui.view" id="purchase_request_form_view">
         <field name="name">
             purchase.request.form (in stock_request_purchase_request)
@@ -18,14 +17,14 @@
                     class="oe_stat_button"
                     icon="fa-chain"
                     groups="stock_request.group_stock_request_user"
-                    attrs="{'invisible':[('stock_request_count', '=', 0)]}"
+                    invisible="stock_request_count == 0"
                 >
                     <field
                         name="stock_request_count"
                         widget="statinfo"
                         string="Stock Requests"
                     />
-                    <field name="stock_request_ids" attrs="{'invisible': True}" />
+                    <field name="stock_request_ids" invisible="1" />
                 </button>
             </xpath>
             <xpath expr="//notebook/page[field[@name='line_ids']]" position="after">

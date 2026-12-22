@@ -2,7 +2,6 @@
 <!-- Copyright 2023 - TODAY, Marcel Savegnago <marcel.savegnago@escodoo.com.br>
      License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
 <odoo>
-
     <record model="ir.ui.view" id="stock_request_order_form_view">
         <field name="name">
             stock.request.order.form (in stock_request_purchase_request)
@@ -18,7 +17,7 @@
                         class="oe_stat_button"
                         icon="fa-credit-card"
                         groups="purchase_request.group_purchase_request_user"
-                        attrs="{'invisible': [('purchase_request_count', '=', 0)]}"
+                        invisible="purchase_request_count == 0"
                     >
                         <field
                             name="purchase_request_count"
@@ -30,5 +29,4 @@
             </header>
         </field>
     </record>
-
 </odoo>
