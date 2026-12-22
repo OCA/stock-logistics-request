@@ -255,3 +255,142 @@ class TestStockRequestPurchaseRequest(common.TransactionCase):
                 for purchase_request in order.sudo().purchase_request_ids
             )
         )
+
+    def _create_confirmed_request(self, qty=10.0, uom=None):
+        request = (
+            self.env["stock.request"]
+            .with_user(self.stock_request_user)
+            .create(
+                {
+                    "product_id": self.product.id,
+                    "product_uom_id": (uom or self.product.uom_id).id,
+                    "product_uom_qty": qty,
+                    "company_id": self.main_company.id,
+                    "warehouse_id": self.warehouse.id,
+                    "location_id": self.warehouse.lot_stock_id.id,
+                    "expected_date": fields.Datetime.now(),
+                }
+            )
+        )
+        request.action_confirm()
+        return request.sudo()
+
+    def _create_rfq(self, request_lines, qty=None):
+        wizard = (
+            self.env["purchase.request.line.make.purchase.order"]
+            .with_context(
+                active_model="purchase.request.line", active_ids=request_lines.ids
+            )
+            .create({"supplier_id": self.supplier.id})
+        )
+        orders = request_lines.purchase_lines.order_id
+        wizard.make_purchase_order()
+        order = request_lines.purchase_lines.order_id - orders
+        if qty:
+            order.order_line.product_qty = qty
+        return order
+
+    def _receive(self, order, qty=None):
+        picking = order.picking_ids.filtered(lambda p: p.state == "assigned")
+        for move in picking.move_ids:
+            move.quantity = qty or move.product_uom_qty
+        picking.move_ids.picked = True
+        picking.with_context(skip_backorder=True).button_validate()
+
+    def test_receipt_closes_stock_request(self):
+        request = self._create_confirmed_request()
+        request.purchase_request_ids.button_approved()
+        order = self._create_rfq(request.purchase_request_line_ids)
+        self.assertEqual(request.purchase_ids, order)
+        self.assertEqual(order.stock_request_ids, request)
+        order.button_confirm()
+        self.assertEqual(request.qty_in_progress, 10)
+        self.assertEqual(request.state, "open")
+        self._receive(order)
+        self.assertEqual(request.qty_done, 10)
+        self.assertEqual(request.state, "done")
+
+    def test_receipt_other_uom(self):
+        request = self._create_confirmed_request(qty=2, uom=self.uom_dozen)
+        request.purchase_request_ids.button_approved()
+        order = self._create_rfq(request.purchase_request_line_ids)
+        order.button_confirm()
+        self.assertEqual(request.allocation_ids.requested_product_uom_qty, 2)
+        self._receive(order)
+        self.assertEqual(request.qty_done, 2)
+        self.assertEqual(request.state, "done")
+
+    def test_two_requests_in_one_order_line(self):
+        """The receipt is shared by the stock requests of the order line."""
+        requests = self._create_confirmed_request(4) | self._create_confirmed_request(6)
+        requests.purchase_request_ids.button_approved()
+        order = self._create_rfq(requests.purchase_request_line_ids)
+        self.assertEqual(sum(order.order_line.mapped("product_qty")), 10)
+        order.button_confirm()
+        self.assertEqual(requests.mapped("qty_in_progress"), [4, 6])
+        self._receive(order)
+        self.assertEqual(requests.mapped("qty_done"), [4, 6])
+        self.assertEqual(requests.mapped("state"), ["done", "done"])
+
+    def test_partial_orders(self):
+        """The stock request waits for the rest of the purchase request."""
+        request = self._create_confirmed_request()
+        request.purchase_request_ids.button_approved()
+        first = self._create_rfq(request.purchase_request_line_ids, qty=4)
+        first.button_confirm()
+        self.assertEqual(request.qty_in_progress, 4)
+        self._receive(first)
+        self.assertEqual(request.qty_done, 4)
+        self.assertEqual(request.state, "open")
+        second = self._create_rfq(request.purchase_request_line_ids, qty=6)
+        second.button_confirm()
+        self._receive(second)
+        self.assertEqual(request.qty_done, 10)
+        self.assertEqual(request.state, "done")
+
+    def test_partial_order_and_close_purchase_request(self):
+        request = self._create_confirmed_request()
+        request.purchase_request_ids.button_approved()
+        order = self._create_rfq(request.purchase_request_line_ids, qty=4)
+        order.button_confirm()
+        self._receive(order)
+        self.assertEqual(request.state, "open")
+        request.purchase_request_ids.button_done()
+        self.assertEqual(request.qty_done, 4)
+        self.assertEqual(request.state, "done")
+
+    def test_competing_rfqs(self):
+        """Only the confirmed order counts, and dropping the other one keeps the
+        stock request."""
+        request = self._create_confirmed_request()
+        request.purchase_request_ids.button_approved()
+        lines = request.purchase_request_line_ids
+        winner = self._create_rfq(lines, qty=10)
+        loser = self._create_rfq(lines, qty=10)
+        winner.button_confirm()
+        loser.button_cancel()
+        loser.order_line.unlink()
+        self.assertEqual(request.state, "open")
+        self.assertEqual(request.qty_in_progress, 10)
+        self._receive(winner)
+        self.assertEqual(request.state, "done")
+
+    def test_order_quantity_increased(self):
+        """More quantity in the confirmed order is not allocated twice."""
+        request = self._create_confirmed_request()
+        request.purchase_request_ids.button_approved()
+        order = self._create_rfq(request.purchase_request_line_ids)
+        order.button_confirm()
+        order.order_line.product_qty = 15
+        self.assertEqual(request.qty_in_progress, 10)
+        self._receive(order)
+        self.assertEqual(request.qty_done, 10)
+
+    def test_cancel_request_cancels_rfq(self):
+        request = self._create_confirmed_request()
+        request.purchase_request_ids.button_approved()
+        order = self._create_rfq(request.purchase_request_line_ids)
+        request.action_cancel()
+        self.assertEqual(request.state, "cancel")
+        self.assertEqual(order.state, "cancel")
+        self.assertEqual(request.purchase_request_ids.state, "rejected")

@@ -32,6 +32,23 @@ class StockRequest(models.Model):
             )
             request.purchase_request_count = len(request.purchase_request_ids)
 
+    @api.depends("purchase_request_line_ids.purchase_lines")
+    def _compute_purchase_ids(self):
+        res = super()._compute_purchase_ids()
+        for request in self:
+            request_lines = request.sudo().purchase_request_line_ids
+            request.purchase_ids |= request_lines.purchase_lines.order_id
+            request.purchase_count = len(request.purchase_ids)
+        return res
+
+    def _check_cancel_allocation(self):
+        """Do not close the request while the rest can still be purchased."""
+        res = super()._check_cancel_allocation()
+        return res and not self.sudo().purchase_request_line_ids.filtered(
+            lambda line: not line.cancelled
+            and line.request_id.state not in ("done", "rejected")
+        )
+
     @api.constrains("purchase_request_line_ids", "company_id")
     def _check_purchase_request_company_constrains(self):
         if any(

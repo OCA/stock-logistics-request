@@ -10,7 +10,7 @@
     "maintainers": ["marcelsavegnago"],
     "website": "https://github.com/OCA/stock-logistics-request",
     "depends": [
-        "stock_request",
+        "stock_request_purchase",
         "purchase_request",
     ],
     "data": [

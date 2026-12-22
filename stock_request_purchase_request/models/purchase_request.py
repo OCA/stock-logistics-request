@@ -22,6 +22,22 @@ class PurchaseRequest(models.Model):
             rec.stock_request_ids = rec.line_ids.mapped("stock_request_ids")
             rec.stock_request_count = len(rec.stock_request_ids)
 
+    def _close_partial_stock_requests(self):
+        """Stock requests received in part wait for the purchase request. Once it
+        is closed nothing else is coming."""
+        requests = self.sudo().stock_request_ids
+        requests.filtered(lambda request: request.state == "open").check_cancel()
+
+    def button_done(self):
+        res = super().button_done()
+        self._close_partial_stock_requests()
+        return res
+
+    def button_rejected(self):
+        res = super().button_rejected()
+        self._close_partial_stock_requests()
+        return res
+
     def _get_stock_requests(self):
         """Get all stock requests from action (allows inheritance by other modules)."""
         return self.mapped("stock_request_ids")

@@ -32,6 +32,10 @@ This module links the stock requests with the purchase requests created
 by their procurement. Each document shows the other one, and cancelling
 a stock request rejects the purchase request created only for it.
 
+The receipt of the purchase orders created from the purchase request
+updates the stock request, which is done when the whole quantity is
+received.
+
 **Table of contents**
 
 .. contents::
@@ -43,6 +47,12 @@ Usage
 1. On the product, set the *Buy* route and check *Purchase Request*.
 2. Create a stock request for the product and confirm it.
 3. Open the purchase request from the *Purchase Request* smart button.
+4. Approve it, create the RFQ and confirm the purchase order.
+5. Validate the receipt. The stock request is done once everything is
+   received.
+
+If only part of the quantity is purchased, the stock request stays in
+progress until the rest is received or the purchase request is closed.
 
 Bug Tracker
 ===========
@@ -69,6 +79,10 @@ Contributors
 
   - Marcel Savegnago <marcel.savegnago@escodoo.com.br>
   - Kaynnan Lemes <kaynnan.lemes@escodoo.com.br>
+
+- `KMEE <https://www.kmee.com.br>`__:
+
+  - Luis Felipe Mileo <mileo@kmee.com.br>
 
 Maintainers
 -----------
