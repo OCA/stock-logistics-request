@@ -3,7 +3,7 @@
 # Copyright 2022-24 Tecnativa - Víctor Martínez
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl-3.0).
 
-from odoo import fields
+from odoo import Command, fields
 from odoo.exceptions import ValidationError
 from odoo.tests import Form
 
@@ -207,3 +207,49 @@ class TestStockRequestMrp(TestStockRequest):
         self.assertFalse(production.stock_request_ids)
         with self.assertRaises(ValidationError):
             order.stock_request_ids.production_ids = [(4, production.id)]
+
+    def test_kit_after_the_request(self):
+        """The product becomes a kit after its request created the transfer:
+        validating it explodes the kit move, which mrp unlinks."""
+        kit = self._create_product("KT", "Kit", False)
+        kit.is_storable = False
+        kit.route_ids = [Command.set(self.route.ids)]
+        self._update_qty_in_location(self.ressuply_loc, self.raw_1, 10)
+        stock_request = self.stock_request.with_user(self.stock_request_user).create(
+            {
+                "product_id": kit.id,
+                "product_uom_id": self.uom_unit.id,
+                "product_uom_qty": 2.0,
+                "company_id": self.main_company.id,
+                "warehouse_id": self.warehouse.id,
+                "location_id": self.warehouse.lot_stock_id.id,
+            }
+        )
+        stock_request.with_user(self.stock_request_manager).action_confirm()
+        picking = stock_request.picking_ids
+        kit_move = picking.move_ids
+        self.assertEqual(kit_move.product_id, kit)
+        self.env["mrp.bom"].create(
+            {
+                "product_tmpl_id": kit.product_tmpl_id.id,
+                "product_qty": 1.0,
+                "type": "phantom",
+                "bom_line_ids": [
+                    Command.create({"product_id": self.raw_1.id, "product_qty": 2})
+                ],
+            }
+        )
+        kit_move.write({"quantity": 2.0, "picked": True})
+        picking.with_user(self.stock_request_manager)._action_done()
+        self.assertFalse(kit_move.exists())
+        component_move = picking.move_ids
+        self.assertEqual(component_move.product_id, self.raw_1)
+        self.assertEqual(component_move.product_uom_qty, 4.0)
+        self.assertEqual(stock_request.allocation_ids.stock_move_id, component_move)
+        # mrp does not carry the kit quantity to the moves it explodes at validation
+        component_move.filtered(lambda m: m.state != "done").write(
+            {"quantity": 4.0, "picked": True}
+        )
+        picking.with_user(self.stock_request_manager)._action_done()
+        self.assertEqual(picking.state, "done")
+        self.assertEqual(stock_request.state, "done")
