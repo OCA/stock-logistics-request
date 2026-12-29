@@ -85,6 +85,11 @@
                     </div>
                     <group>
                         <group>
+                            <field
+                                name="requested_by"
+                                options="{'no_create': True}"
+                                readonly="state != 'draft'"
+                            />
                             <field name="expected_date" readonly="state != 'draft'" />
                             <field name="picking_policy" readonly="state != 'draft'" />
                         </group>

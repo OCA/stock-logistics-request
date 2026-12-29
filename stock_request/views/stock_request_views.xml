@@ -12,6 +12,7 @@
             >
                 <field name="message_needaction" column_invisible="1" />
                 <field name="name" />
+                <field name="requested_by" optional="show" />
                 <field name="warehouse_id" groups="stock.group_stock_multi_locations" />
                 <field name="location_id" groups="stock.group_stock_multi_locations" />
                 <field name="allow_virtual_location" column_invisible="1" />
@@ -48,6 +49,7 @@
         <field name="arch" type="xml">
             <search>
                 <field name="name" string="Stock Requests" />
+                <field name="requested_by" />
                 <field name="warehouse_id" />
                 <field name="location_id" groups="stock.group_stock_multi_locations" />
                 <field name="company_id" groups="base.group_multi_company" />
@@ -72,6 +74,12 @@
                     domain="[('state','=','cancel')]"
                 />
                 <group expand="0" string="Group By">
+                    <filter
+                        name="requested_by"
+                        string="Requested By"
+                        domain="[]"
+                        context="{'group_by':'requested_by'}"
+                    />
                     <filter
                         name="warehouse"
                         string="Warehouse"
@@ -169,6 +177,11 @@
                                 name="order_id"
                                 readonly="1"
                                 groups="stock_request.group_stock_request_order"
+                            />
+                            <field
+                                name="requested_by"
+                                options="{'no_create': True}"
+                                readonly="state != 'draft'"
                             />
                             <field name="product_id" readonly="state != 'draft'" />
                             <field name="expected_date" readonly="state != 'draft'" />
