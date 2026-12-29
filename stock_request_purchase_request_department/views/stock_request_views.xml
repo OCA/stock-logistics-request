@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE (https://www.kmee.com.br)
+     License AGPL-3.0 or later (https://www.gnu.org/licenses/agpl). -->
+<odoo>
+    <record id="view_stock_request_tree" model="ir.ui.view">
+        <field name="model">stock.request</field>
+        <field name="inherit_id" ref="stock_request.view_stock_request_tree" />
+        <field name="arch" type="xml">
+            <field name="warehouse_id" position="before">
+                <field name="department_id" optional="show" />
+            </field>
+        </field>
+    </record>
+    <record id="stock_request_search" model="ir.ui.view">
+        <field name="model">stock.request</field>
+        <field name="inherit_id" ref="stock_request.stock_request_search" />
+        <field name="arch" type="xml">
+            <field name="warehouse_id" position="before">
+                <field name="department_id" />
+            </field>
+            <filter name="warehouse" position="before">
+                <filter
+                    name="department"
+                    string="Department"
+                    domain="[]"
+                    context="{'group_by':'department_id'}"
+                />
+            </filter>
+        </field>
+    </record>
+    <record id="view_stock_request_form" model="ir.ui.view">
+        <field name="model">stock.request</field>
+        <field name="inherit_id" ref="stock_request.view_stock_request_form" />
+        <field name="arch" type="xml">
+            <field name="product_id" position="before">
+                <field
+                    name="department_id"
+                    options="{'no_create': True}"
+                    readonly="state != 'draft'"
+                />
+            </field>
+        </field>
+    </record>
+</odoo>
