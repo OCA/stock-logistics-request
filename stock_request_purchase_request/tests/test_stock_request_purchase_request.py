@@ -256,10 +256,10 @@ class TestStockRequestPurchaseRequest(common.TransactionCase):
             )
         )
 
-    def _create_confirmed_request(self, qty=10.0, uom=None):
-        request = (
+    def _create_request(self, qty=10.0, uom=None, user=None):
+        return (
             self.env["stock.request"]
-            .with_user(self.stock_request_user)
+            .with_user(user or self.stock_request_user)
             .create(
                 {
                     "product_id": self.product.id,
@@ -272,6 +272,9 @@ class TestStockRequestPurchaseRequest(common.TransactionCase):
                 }
             )
         )
+
+    def _create_confirmed_request(self, qty=10.0, uom=None):
+        request = self._create_request(qty, uom)
         request.action_confirm()
         return request.sudo()
 
@@ -296,6 +299,33 @@ class TestStockRequestPurchaseRequest(common.TransactionCase):
             move.quantity = qty or move.product_uom_qty
         picking.move_ids.picked = True
         picking.with_context(skip_backorder=True).button_validate()
+
+    def test_purchase_request_on_behalf_of_requester(self):
+        """Who confirms is not the requester, nor allowed to purchase."""
+        manager = new_test_user(
+            self.env,
+            login="stock_request_only_manager",
+            groups="stock_request.group_stock_request_manager",
+        )
+        request = self._create_request()
+        request.with_user(manager).action_confirm()
+        purchase_request = request.sudo().purchase_request_ids
+        self.assertEqual(purchase_request.requested_by, self.stock_request_user)
+
+    def test_purchase_request_per_requester(self):
+        request_1 = self._create_request()
+        request_2 = self._create_request()
+        request_3 = self._create_request(user=self.stock_request_manager)
+        requests = (request_1 + request_2 + request_3).sudo()
+        requests.with_user(self.stock_request_manager).action_confirm()
+        self.assertEqual(len(requests.purchase_request_ids), 2)
+        self.assertEqual(
+            request_1.sudo().purchase_request_ids, request_2.sudo().purchase_request_ids
+        )
+        self.assertEqual(
+            request_3.sudo().purchase_request_ids.requested_by,
+            self.stock_request_manager,
+        )
 
     def test_receipt_closes_stock_request(self):
         request = self._create_confirmed_request()
