@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8" ?>
+<!-- Copyright 2026 KMEE (https://www.kmee.com.br)
+     License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl.html). -->
+<odoo>
+    <record id="group_stock_request_confirm" model="res.groups">
+        <field name="name">Confirm Stock Requests</field>
+        <field
+            name="implied_ids"
+            eval="[(4, ref('stock_request.group_stock_request_user'))]"
+        />
+        <field name="category_id" ref="stock_request.module_category_stock_request" />
+    </record>
+    <record id="stock_request.group_stock_request_manager" model="res.groups">
+        <field name="implied_ids" eval="[(4, ref('group_stock_request_confirm'))]" />
+    </record>
+</odoo>

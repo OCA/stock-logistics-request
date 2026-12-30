@@ -1,7 +1,3 @@
-.. image:: https://odoo-community.org/readme-banner-image
-   :target: https://odoo-community.org/get-involved?utm_source=readme
-   :alt: Odoo Community Association
-
 ====================
 Stock Request Submit
 ====================
@@ -17,7 +13,7 @@ Stock Request Submit
 .. |badge1| image:: https://img.shields.io/badge/maturity-Beta-yellow.png
     :target: https://odoo-community.org/page/development-status
     :alt: Beta
-.. |badge2| image:: https://img.shields.io/badge/license-LGPL--3-blue.png
+.. |badge2| image:: https://img.shields.io/badge/licence-LGPL--3-blue.png
     :target: http://www.gnu.org/licenses/lgpl-3.0-standalone.html
     :alt: License: LGPL-3
 .. |badge3| image:: https://img.shields.io/badge/github-OCA%2Fstock--logistics--request-lightgray.png?logo=github
@@ -37,10 +33,22 @@ This module adds a new state 'Submitted' to Stock Request.
 The porpose of this state is to allow Supervisors to validate the
 submitted request enabling them to correct Routes if required.
 
+Only the users of the *Confirm Stock Requests* group can confirm the
+submitted requests.
+
 **Table of contents**
 
 .. contents::
    :local:
+
+Configuration
+=============
+
+Stock Request Managers can confirm the requests of every user.
+
+To let a user confirm their own requests, select *Confirm Stock
+Requests* in the *Stock Request* access rights of the user. With *Stock
+Request User*, the user can only submit them.
 
 Bug Tracker
 ===========
@@ -74,6 +82,10 @@ Contributors
 - `APSL-Nagarro <https://www.apsl.tech>`__:
 
   - Antoni Marroig <amarroig@apsl.net>
+
+- `KMEE <https://www.kmee.com.br>`__:
+
+  - Luis Felipe Mileo <mileo@kmee.com.br>
 
 Maintainers
 -----------

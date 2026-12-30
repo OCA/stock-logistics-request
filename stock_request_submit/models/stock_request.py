@@ -3,6 +3,7 @@
 # License LGPL-3.0 or later (https://www.gnu.org/licenses/lgpl.html).
 
 from odoo import fields, models
+from odoo.exceptions import AccessError
 
 
 class StockRequest(models.Model):
@@ -11,6 +12,22 @@ class StockRequest(models.Model):
     state = fields.Selection(selection_add=[("submitted", "Submitted"), ("open",)])
 
     route_id = fields.Many2one()
+
+    def action_confirm(self):
+        if (
+            not self.env.su
+            and "submitted" in self.mapped("state")
+            and not self.env.user.has_group(
+                "stock_request_submit.group_stock_request_confirm"
+            )
+        ):
+            raise AccessError(
+                self.env._(
+                    "You are not allowed to confirm submitted stock requests. "
+                    "Ask a Stock Request Manager to confirm them."
+                )
+            )
+        return super().action_confirm()
 
     def action_submit(self):
         self._action_submit()

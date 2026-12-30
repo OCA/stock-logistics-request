@@ -1,7 +1,10 @@
 # Copyright 2017-2020 ForgeFlow S.L. (https://www.forgeflow.com)
 # License LGPL-3.0 or later (http://www.gnu.org/licenses/lgpl-3.0).
 
+from lxml import etree
+
 from odoo import Command, fields
+from odoo.exceptions import AccessError
 from odoo.tests import common, new_test_user
 
 from ..hooks import uninstall_hook
@@ -97,6 +100,44 @@ class TestStockRequestSubmit(common.TransactionCase):
         self.order.with_user(self.stock_request_manager).action_confirm()
         self.assertEqual(self.order.state, "open")
         self.assertEqual(self.stock_request.state, "open")
+
+    def _has_confirm_button(self, record, view):
+        arch = record.get_view(self.env.ref(view).id, "form")["arch"]
+        return bool(etree.fromstring(arch).xpath("//button[@name='action_confirm']"))
+
+    def test_confirm_not_allowed(self):
+        """Who only makes requests can submit them, but not confirm them"""
+        self.order.action_submit()
+        with self.assertRaises(AccessError):
+            self.order.action_confirm()
+        with self.assertRaises(AccessError):
+            self.stock_request.with_user(self.stock_request_user).action_confirm()
+        self.assertEqual(self.stock_request.state, "submitted")
+
+    def test_confirm_own_request(self):
+        """With the group, the user confirms their own requests"""
+        self.stock_request_user.groups_id += self.env.ref(
+            "stock_request_submit.group_stock_request_confirm"
+        )
+        self.order.action_submit()
+        self.order.action_confirm()
+        self.assertEqual(self.order.state, "open")
+        self.assertEqual(self.stock_request.state, "open")
+
+    def test_confirm_button(self):
+        """Only who can confirm sees the button"""
+        for record, view in (
+            (self.stock_request, "stock_request.view_stock_request_form"),
+            (self.order, "stock_request.stock_request_order_form"),
+        ):
+            for user, visible in (
+                (self.stock_request_user, False),
+                (self.stock_request_manager, True),
+            ):
+                with self.subTest(model=record._name, user=user.login):
+                    self.assertEqual(
+                        self._has_confirm_button(record.with_user(user), view), visible
+                    )
 
     def test_uninstall_hook(self):
         # Check state before uninstall

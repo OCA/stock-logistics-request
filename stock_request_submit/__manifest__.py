@@ -5,13 +5,17 @@
 {
     "name": "Stock Request Submit",
     "summary": "Add submit state on Stock Requests",
-    "version": "18.0.1.0.0",
+    "version": "18.0.1.1.0",
     "license": "LGPL-3",
     "website": "https://github.com/OCA/stock-logistics-request",
     "author": "Open Source Integrators, Odoo Community Association (OCA)",
     "category": "Warehouse Management",
     "depends": ["stock_request"],
-    "data": ["views/stock_request_order_views.xml", "views/stock_request_views.xml"],
+    "data": [
+        "security/stock_request_submit_security.xml",
+        "views/stock_request_order_views.xml",
+        "views/stock_request_views.xml",
+    ],
     "installable": True,
     "uninstall_hook": "uninstall_hook",
 }
