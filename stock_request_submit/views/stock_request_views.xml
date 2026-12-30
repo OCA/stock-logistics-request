@@ -18,6 +18,9 @@
             </button>
             <button name="action_confirm" position="attributes">
                 <attribute name="invisible">state != 'submitted'</attribute>
+                <attribute
+                    name="groups"
+                >stock_request_submit.group_stock_request_confirm</attribute>
             </button>
             <button name="action_draft" position="attributes">
                 <attribute

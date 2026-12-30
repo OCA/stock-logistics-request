@@ -6,3 +6,5 @@
 - Pimolnat Suntian \<<pimolnats@ecosoft.co.th>\>
 - [APSL-Nagarro](https://www.apsl.tech):
   - Antoni Marroig \<<amarroig@apsl.net>\>
+- [KMEE](https://www.kmee.com.br):
+  - Luis Felipe Mileo \<<mileo@kmee.com.br>\>
